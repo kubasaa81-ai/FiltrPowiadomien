@@ -4,8 +4,8 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
-import android.content.pm.ResolveInfo;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -89,19 +89,16 @@ public class MainActivity extends Activity {
 
     private void loadApps(LinearLayout list) {
         PackageManager pm = getPackageManager();
-        Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
-        List<ResolveInfo> found = pm.queryIntentActivities(launcher, 0);
-
         List<AppInfo> apps = new ArrayList<>();
         Set<String> added = new HashSet<>();
 
-        // 1. Aplikacje z launchera
-        for (ResolveInfo ri : found) {
-            String pkg = ri.activityInfo.packageName;
+        // 1. Wszystkie zainstalowane aplikacje (wymaga QUERY_ALL_PACKAGES)
+        for (ApplicationInfo ai : pm.getInstalledApplications(0)) {
+            String pkg = ai.packageName;
             if (pkg.equals(getPackageName()) || !added.add(pkg)) continue;
             AppInfo a = new AppInfo();
             a.pkg = pkg;
-            a.label = ri.loadLabel(pm).toString();
+            a.label = pm.getApplicationLabel(ai).toString();
             apps.add(a);
         }
 
