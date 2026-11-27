@@ -93,15 +93,28 @@ public class MainActivity extends Activity {
         List<ResolveInfo> found = pm.queryIntentActivities(launcher, 0);
 
         List<AppInfo> apps = new ArrayList<>();
-        Set<String> seen = new HashSet<>();
+        Set<String> added = new HashSet<>();
+
+        // 1. Aplikacje z launchera
         for (ResolveInfo ri : found) {
             String pkg = ri.activityInfo.packageName;
-            if (pkg.equals(getPackageName()) || !seen.add(pkg)) continue;
+            if (pkg.equals(getPackageName()) || !added.add(pkg)) continue;
             AppInfo a = new AppInfo();
             a.pkg = pkg;
             a.label = ri.loadLabel(pm).toString();
             apps.add(a);
         }
+
+        // 2. Aplikacje, które kiedyś wysłały powiadomienie (nawet bez ikony)
+        Set<String> notifiers = prefs.getStringSet("seen", new HashSet<String>());
+        for (String pkg : notifiers) {
+            if (pkg.equals(getPackageName()) || !added.add(pkg)) continue;
+            AppInfo a = new AppInfo();
+            a.pkg = pkg;
+            a.label = labelOf(pm, pkg);
+            apps.add(a);
+        }
+
         Collections.sort(apps, (x, y) -> x.label.compareToIgnoreCase(y.label));
 
         for (AppInfo a : apps) {
@@ -118,7 +131,7 @@ public class MainActivity extends Activity {
             row.pkg = a.pkg;
 
             row.box = new CheckBox(this);
-            row.box.setText(a.label);
+            row.box.setText(a.label + "  (" + a.pkg + ")");
             row.box.setTextSize(16);
             row.box.setTextColor(Color.parseColor("#2D3436"));
             row.box.setChecked(prefs.getBoolean("on_" + a.pkg, false));
@@ -136,6 +149,14 @@ public class MainActivity extends Activity {
             card.addView(row.keywords);
             list.addView(card);
             rows.add(row);
+        }
+    }
+
+    private String labelOf(PackageManager pm, String pkg) {
+        try {
+            return pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString();
+        } catch (PackageManager.NameNotFoundException e) {
+            return pkg;
         }
     }
 

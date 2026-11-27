@@ -7,6 +7,9 @@ import android.os.Bundle;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 
+import java.util.HashSet;
+import java.util.Set;
+
 public class FilterService extends NotificationListenerService {
 
     static final String PREFS = "filtr";
@@ -19,6 +22,12 @@ public class FilterService extends NotificationListenerService {
         if (pkg == null || pkg.equals(getPackageName())) return;
 
         SharedPreferences prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+
+        // Zapamiętujemy aplikacje, które wysyłają powiadomienia (do listy w ustawieniach)
+        Set<String> seen = new HashSet<>(prefs.getStringSet("seen", new HashSet<String>()));
+        if (seen.add(pkg)) {
+            prefs.edit().putStringSet("seen", seen).apply();
+        }
 
         // Aplikacja niezaznaczona: nic nie robimy
         if (!prefs.getBoolean("on_" + pkg, false)) return;
